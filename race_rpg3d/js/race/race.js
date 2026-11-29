@@ -70,6 +70,10 @@
         rc.lightsOn = true;
         this.rival = { car: rc, ai: new RR.AI(rc, c, { skill: rv.skill * (cfg.skillMul || 1), line: rv.line, wobble: rv.wobble, aggr: rv.aggr }) };
       }
+      // 発走位置の車を、コース上の位置（s, 横位置）に着地させる（カウントダウン中は物理が動かないため、ここで決めておく）
+      var seat = function (car) { var loc = C.locate(c, car.x, car.y, null); car.idx = loc.i; car.s = loc.s; car.d = loc.d; };
+      seat(this.player);
+      if (this.rival) seat(this.rival.car);
       this.view = { x: this.player.x, y: this.player.y, ang: p0.psi, k: 4.3, amb: 0.2, cars: [] };
       this.parts = [];
       this.thrIn = 0; this.brkIn = 0; this.stIn = 0;
@@ -395,12 +399,11 @@
         g.fillStyle = col; g.beginPath(); g.arc(x, y + 6, 6.5, 0, 7); g.fill();
         if (on || n >= 3) { g.fillStyle = 'rgba(255,255,255,0.5)'; g.beginPath(); g.arc(x - 2, y + 4, 2, 0, 7); g.fill(); }
       }
-      if (t >= 40) bigText(g, String(3 - Math.min(2, Math.floor((t - 40) / 40))), 120, 80, '#f8f8f8', 4, (t - 40) % 40);
-      var by = sc.y + sc.h - 44;
-      if (t < 40) F.draw(g, 'Aで エンジンを ふかせる', 120, by - 14, '#d0d8f8', { align: 'center' });
-      UI.win(g, 120 - 100, by, 200, 28, 'dark');
-      F.draw(g, 'A:アクセル  B:ブレーキ  ←→:ハンドル', 120, by + 4, '#f8f8f8', { align: 'center' });
-      F.draw(g, (this.mt ? 'L/R:シフト  ' : '') + 'START:ポーズ', 120, by + 16, '#a8b0d0', { align: 'center' });
+      if (t >= 40) bigText(g, String(3 - Math.min(2, Math.floor((t - 40) / 40))), 120, 96, '#f8f8f8', 4, (t - 40) % 40);
+      // 操作の説明は、車やHUDに重ならない上のほう（信号の下）に出す
+      if (t < 40) F.draw(g, 'Aで エンジンを ふかせる', 120, sc.y + 66, '#d0d8f8', { align: 'center', scale: 1.1, outline: '#101018' });
+      F.draw(g, 'A:アクセル  B:ブレーキ  ←→:ハンドル', 120, sc.y + 46, '#f8f8f8', { align: 'center', outline: '#101018' });
+      F.draw(g, (this.mt ? 'L/R:シフト  ' : '') + 'START:ポーズ', 120, sc.y + 57, '#c0c8e8', { align: 'center', outline: '#101018' });
     },
     drawGoal: function (g) {
       var t = this.t;

@@ -118,7 +118,7 @@
     var idxs = [];
     for (var i = 0; i < n; i += STEP) idxs.push(i);
     if (idxs[idxs.length - 1] !== n - 1) idxs.push(n - 1);
-    var NS = idxs.length, NL = P.M.d.length; // 路面の左端〜右端
+    var NS = idxs.length, NL = 7; // 路面の左端〜右端（帯は山側 hw+6 / 谷側 hw+9 までの7本。それより外は高さ場）
     // 頂点: 各サンプル × (左側 NL-1 + 中心 + 右側 NL-1) = 2*NL-1
     var NV = NL * 2 - 1;
     var pos = new Float32Array(NS * NV * 3), col = new Float32Array(NS * NV * 3), uv = new Float32Array(NS * NV * 2);
@@ -178,6 +178,105 @@
     var terMat = new T.MeshPhongMaterial({ map: terrainTexture(), vertexColors: true, shininess: 2, specular: 0x000000 });
     var terMesh = new T.Mesh(mkGeo(terIdx), terMat);
     scene.add(terMesh);
+    // ---- 遠くの地形: 「一番近い道までの距離」で高さを決める高さ場 ----
+    // 断面の帯を遠くまで伸ばすと、ヘアピンの内側で折り返したり、別の区間の道の上に山がかぶさる。
+    // 高さ場なら、どの場所の高さも「近い道の標高 + 断面の高さ」で決まるので、道の上に地形が出ない。
+    var GC2 = 16, rg2 = {};
+    for (var gj = 0; gj < n; gj += 2) { var gq = pts[gj]; var gkey = Math.floor(gq.x / GC2) + ',' + Math.floor(gq.y / GC2); (rg2[gkey] = rg2[gkey] || []).push(gj); }
+    var FR = hw + 30;     // 高さ場の範囲（道の中心線からの距離）
+    function nearest2(x, z) {
+      var cx = Math.floor(x / GC2), cz = Math.floor(z / GC2), best = 1e18, bi = -1, arrs = [], dx, dz, arr, k2, pp, ex, ez, d2;
+      for (dx = -3; dx <= 3; dx++) for (dz = -3; dz <= 3; dz++) {
+        arr = rg2[(cx + dx) + ',' + (cz + dz)];
+        if (!arr) continue;
+        arrs.push(arr);
+        for (k2 = 0; k2 < arr.length; k2++) { pp = pts[arr[k2]]; ex = pp.x - x; ez = pp.y - z; d2 = ex * ex + ez * ez; if (d2 < best) { best = d2; bi = arr[k2]; } }
+      }
+      var b1 = 1e18, bj = -1;
+      if (bi >= 0) for (var ai = 0; ai < arrs.length; ai++) {
+        arr = arrs[ai];
+        for (k2 = 0; k2 < arr.length; k2++) {
+          if (Math.abs(arr[k2] - bi) < 100) continue; // 同じ区間（前後50m）は除く
+          pp = pts[arr[k2]]; ex = pp.x - x; ez = pp.y - z; d2 = ex * ex + ez * ez;
+          if (d2 < b1) { b1 = d2; bj = arr[k2]; }
+        }
+      }
+      return { i0: bi, d0: Math.sqrt(best), i1: bj, d1: Math.sqrt(b1) };
+    }
+    function profY(dist, w) { // 中心線から dist の所の、道の高さからの差
+      if (dist <= hw) return 0;
+      var dm = P.M.d, ym = P.M.y, dv = P.V.d, yv = P.V.y, nk = dm.length, k3, d0 = hw, y0 = 0, d1, y1;
+      for (k3 = 2; k3 < nk; k3++) {
+        d1 = U.lerp(dm[k3], dv[k3], w); y1 = U.lerp(ym[k3], yv[k3], w);
+        if (dist <= d1) return y0 + (y1 - y0) * (dist - d0) / Math.max(0.001, d1 - d0);
+        d0 = d1; y0 = y1;
+      }
+      return y0 + (w > 0.5 ? -0.3 : 0.25) * (dist - d0);
+    }
+    function sideW(p, i, x, z) { // その点から見た、道のどちら側か → 谷側の重み
+      var rr = (x - p.x) * Math.cos(p.psi) + (z - p.y) * Math.sin(p.psi);
+      var a2 = U.clamp(Math.round(i / STEP), 0, NS - 1);
+      return (rr >= 0 ? wvR : wvL)[a2];
+    }
+    function fieldAt(x, z) {
+      var nr = nearest2(x, z);
+      if (nr.i0 < 0) return null;
+      var w = sideW(pts[nr.i0], nr.i0, x, z);
+      var h = c.elev[nr.i0] + profY(nr.d0, w);
+      if (nr.i1 >= 0 && nr.d1 < nr.d0 + 18) { // 別の区間の道が近い所はなめらかに混ぜる（境目の段差を防ぐ）
+        var w1 = sideW(pts[nr.i1], nr.i1, x, z);
+        var h1 = c.elev[nr.i1] + profY(nr.d1, w1);
+        var kk = 0.5 * (1 - U.smooth((nr.d1 - nr.d0) / 18));
+        h = h * (1 - kk) + h1 * kk;
+      }
+      return { h: h, d: nr.d0, w: w };
+    }
+    R3.fieldAt = fieldAt;
+    var GS = 5, gMinX = 1e9, gMinZ = 1e9, gMaxX = -1e9, gMaxZ = -1e9;
+    for (var gp = 0; gp < n; gp += 4) { var qq = pts[gp]; gMinX = Math.min(gMinX, qq.x); gMinZ = Math.min(gMinZ, qq.y); gMaxX = Math.max(gMaxX, qq.x); gMaxZ = Math.max(gMaxZ, qq.y); }
+    var gx0 = Math.floor((gMinX - FR - 10) / GS) * GS, gz0 = Math.floor((gMinZ - FR - 10) / GS) * GS;
+    var inBand = {};
+    var FR2 = (FR + GS * 0.7) * (FR + GS * 0.7);
+    for (gp = 0; gp < n; gp += 4) {
+      qq = pts[gp];
+      var ia = Math.floor((qq.x - FR - GS - gx0) / GS), ib = Math.ceil((qq.x + FR + GS - gx0) / GS);
+      var ja = Math.floor((qq.y - FR - GS - gz0) / GS), jb = Math.ceil((qq.y + FR + GS - gz0) / GS);
+      for (var ii = ia; ii <= ib; ii++) for (var jj = ja; jj <= jb; jj++) {
+        var nx = gx0 + ii * GS - qq.x, nz = gz0 + jj * GS - qq.y;
+        if (nx * nx + nz * nz <= FR2) inBand[ii * 4096 + jj] = 1;
+      }
+    }
+    var gPos = [], gCol = [], gUv = [], gIdx = [], gMap = {};
+    function gNode(ix, iz) {
+      var key = ix * 4096 + iz, v = gMap[key];
+      if (v != null) return v;
+      var x = gx0 + ix * GS, z = gz0 + iz * GS, f = fieldAt(x, z);
+      var h = f ? f.h : c.elev[0] - 60, d = f ? f.d : 99, w = f ? f.w : 0;
+      // 道に近い所は帯（路面・路肩・岩壁・谷の縁）の下に隠れるよう少し低くする
+      // （帯の外側の端 山側 hw+6 / 谷側 hw+9 に向かって、低くする量を 2.5m → 0 へ。端では帯と高さがつながる）
+      h -= 2.5 * (1 - U.smooth((d - hw - (U.lerp(6, 9, w) - 3.5)) / 3.5));
+      var t = U.clamp((d - hw) / 26, 0, 1);
+      var cr = U.lerp(U.lerp(0.45, 0.34, t), U.lerp(0.2, 0.1, t), w), cg = U.lerp(U.lerp(0.42, 0.46, t), U.lerp(0.34, 0.18, t), w), cb = U.lerp(U.lerp(0.36, 0.30, t), U.lerp(0.22, 0.12, t), w);
+      v = gPos.length / 3;
+      gPos.push(x, h, z); gCol.push(cr, cg, cb); gUv.push(x * 0.06, z * 0.06);
+      gMap[key] = v;
+      return v;
+    }
+    Object.keys(inBand).forEach(function (key) {
+      key = +key;
+      var ix = Math.floor(key / 4096), iz = key % 4096;
+      var v00 = gNode(ix, iz), v10 = gNode(ix + 1, iz), v01 = gNode(ix, iz + 1), v11 = gNode(ix + 1, iz + 1);
+      gIdx.push(v00, v01, v10, v10, v01, v11); // 上向きが表
+    });
+    var gGeo = new T.BufferGeometry();
+    gGeo.setAttribute('position', new T.Float32BufferAttribute(gPos, 3));
+    gGeo.setAttribute('color', new T.Float32BufferAttribute(gCol, 3));
+    gGeo.setAttribute('uv', new T.Float32BufferAttribute(gUv, 2));
+    gGeo.setIndex(gIdx);
+    gGeo.computeVertexNormals();
+    var gridMesh = new T.Mesh(gGeo, terMat);
+    scene.add(gridMesh);
+    var terMeshes = [terMesh, gridMesh];
     // 路肩とのつなぎ目の面（頂点色の白を避ける）: 路面の外側 2 帯は terMesh の頂点色 (0.5~) で描かれる
 
     // ---- ガードレール（谷側）と反射板 ----
@@ -211,6 +310,7 @@
     }
     var railMesh = rb.build(new T.MeshPhongMaterial({ vertexColors: true, shininess: 40, side: T.DoubleSide }), { cast: false });
     scene.add(railMesh);
+    self.meshes = { road: roadMesh, ter: [terMesh, gridMesh], rail: railMesh };
     scene.add(eb.build(Gfx.emissive(), { cast: false }));
 
     // ---- 路面の装飾: 反射板・スタートとゴールのライン・ゲート ----
@@ -238,11 +338,14 @@
       var bn = self['banner' + gi];
       var tex = Gfx.textTexture(bn.text, 512, 96, { bg: gi === 0 ? '#c83030' : '#2858c0', fg: '#ffffff', border: '#ffffff', shadow: '#000000' });
       var wBan = Math.sqrt(Math.pow(bn.R[0] - bn.L[0], 2) + Math.pow(bn.R[2] - bn.L[2], 2));
-      var m = new T.Mesh(new T.PlaneGeometry(wBan, 1.3), new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide, fog: true }));
-      var cx = (bn.L[0] + bn.R[0]) / 2, cz = (bn.L[2] + bn.R[2]) / 2;
-      m.position.set(cx, bn.L[1] + bn.y, cz);
-      m.rotation.y = -Math.atan2(bn.R[2] - bn.L[2], bn.R[0] - bn.L[0]);
-      scene.add(m);
+      // 表と裏に1枚ずつ貼る（裏から見ても文字が反転しない）
+      var cx = (bn.L[0] + bn.R[0]) / 2, cz = (bn.L[2] + bn.R[2]) / 2, ang = -Math.atan2(bn.R[2] - bn.L[2], bn.R[0] - bn.L[0]);
+      [0, Math.PI].forEach(function (flip) {
+        var m = new T.Mesh(new T.PlaneGeometry(wBan, 1.3), new T.MeshBasicMaterial({ map: tex, side: T.FrontSide, fog: true }));
+        m.position.set(cx + Math.sin(ang + flip) * 0.03, bn.L[1] + bn.y, cz + Math.cos(ang + flip) * 0.03);
+        m.rotation.y = ang + flip;
+        scene.add(m);
+      });
     });
 
     // ---- 街灯 ----
@@ -329,7 +432,9 @@
       // どの区間の道にも近すぎる所、別の区間の道のほうが近い所は避ける（ヘアピンの内側など）
       var nr = nearestRoad(tx, tz);
       if (nr.d < hw + 4.6 || Math.abs(nr.i - idxs[ta]) > 90) continue;
-      var ty = terrainY(ta, tside, dist);
+      var fa = fieldAt(tx, tz);
+      if (!fa) continue;
+      var ty = fa.h;
       var kS = 0.7 + rng() * 0.6;
       var isPine = rng() < 0.6;
       if (isPine ? nP >= totalTrees : nR >= totalTrees) continue;
@@ -576,6 +681,65 @@
     self.render = function () { RR.GL.render(scene, cam); };
     self.dispose = function () {
       Gfx.dispose(scene);
+    };
+
+    // ---------- 検証: 地形が路面に出ていないか / 車が路面に載っているか / カメラが地形に隠されないか ----------
+    // 戻り値 {samples, road:[{s,f,over}], cam:[{s,hit}], rail:[{s,f}]}。すべて空なら問題なし
+    self.verify = function (opt) {
+      opt = opt || {};
+      var rc = new T.Raycaster(), up = new T.Vector3(), dn = new T.Vector3(0, -1, 0), tg = new T.Vector3();
+      var out = { samples: 0, road: [], cam: [], rail: [], hole: [] };
+      scene.updateMatrixWorld(true);
+      for (var a = 0; a < NS; a++) {
+        var ip = idxs[a], p = pts[ip], e = c.elev[ip];
+        var rx = Math.cos(p.psi), rz = Math.sin(p.psi), fx = Math.sin(p.psi), fz = -Math.cos(p.psi);
+        // 1) 路面の幅の中（左端・中央・右端）に、路面より高い地形が重なっていないか
+        [-0.97, -0.5, 0, 0.5, 0.97].forEach(function (f) {
+          up.set(p.x + rx * hw * f, e + 120, p.y + rz * hw * f);
+          rc.set(up, dn);
+          var hits = rc.intersectObjects(terMeshes, false);
+          out.samples++;
+          if (hits.length && hits[0].point.y > e + 0.04) out.road.push({ s: Math.round(p.s), f: f, over: +(hits[0].point.y - e).toFixed(2) });
+        });
+        // 2) 走行ラインの上空に地形がないか（道の真上から見下ろして、地形が路面より高い所が無い）は 1) と同じ。
+        //    ここではガードレールが路面の幅の中に入っていないか
+        [-1, 1].forEach(function (sd) {
+          var wv = (sd < 0 ? wvL : wvR)[a];
+          if (wv < 0.5) return;
+          var ro = sampleAt(a, sd), rcx = (ro[0] - p.x) * rx + (ro[2] - p.y) * rz;
+          if (Math.abs(rcx) < hw + 0.5) out.rail.push({ s: Math.round(p.s), f: sd });
+        });
+        // 2.5) 道の脇（路肩・岩壁・谷・斜面）に穴（地形が無い所）が無いか: 真上から見下ろして何かに当たること
+        if (a % 2 === 0) [-1, 1].forEach(function (sd) {
+          [hw + 0.6, hw + 4, hw + 10, hw + 20].forEach(function (dd) {
+            up.set(p.x + rx * sd * dd, e + 150, p.y + rz * sd * dd);
+            rc.set(up, dn);
+            if (!rc.intersectObjects([roadMesh].concat(terMeshes), false).length) out.hole.push({ s: Math.round(p.s), d: +dd.toFixed(1) });
+          });
+        });
+        // 3) チェイスカメラ（後ろ7.6m・高さ2.75m）から車が見えるか（地形に隠れない）
+        if (a % 2 === 0 && p.s > 9) { // コースの先頭（s<9）はカメラが道の手前にはみ出すので対象外（発走は s>=49）
+          var cp = new T.Vector3(p.x - fx * 7.6, e + 2.75, p.y - fz * 7.6);
+          tg.set(p.x, e + 0.9, p.y);
+          var dir = tg.clone().sub(cp), dist = dir.length(); dir.normalize();
+          rc.set(cp, dir); rc.far = dist - 0.3;
+          var hh = rc.intersectObjects(terMeshes, false);
+          rc.far = Infinity;
+          if (hh.length) out.cam.push({ s: Math.round(p.s), hit: +hh[0].distance.toFixed(1) });
+          // カメラ自身が地形の中に入っていないか
+          up.set(cp.x, cp.y + 120, cp.z); rc.set(up, dn);
+          var gh = rc.intersectObjects(terMeshes, false);
+          if (gh.length && gh[0].point.y > cp.y - 0.2) out.cam.push({ s: Math.round(p.s), inside: true });
+        }
+      }
+      return out;
+    };
+    // 車が路面に載っているか（発走位置など）。返り値は路面との高さの差（m）
+    self.carHeightGap = function (car, mesh) {
+      var rc = new T.Raycaster(); scene.updateMatrixWorld(true);
+      rc.set(new T.Vector3(car.x, mesh.root.position.y + 50, car.y), new T.Vector3(0, -1, 0));
+      var hits = rc.intersectObject(roadMesh, false);
+      return hits.length ? +(mesh.root.position.y - hits[0].point.y).toFixed(2) : null;
     };
     return self;
   };
