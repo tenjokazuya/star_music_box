@@ -117,7 +117,7 @@
   State.addMoney = function (n) {
     var S = State.S;
     if (!S) return;
-    S.money = Math.max(0, Math.min(9999999, S.money + Math.round(n)));
+    S.money = Math.max(0, Math.min(99999999, S.money + Math.round(n)));
     if (n > 0) S.stats.earned += Math.round(n);
   };
   State.playtimeText = function (ms) {

@@ -20,6 +20,8 @@
       // ---- 南北・南側（バス停へ） ----
       M.rect(28, 23, 1, 21, 'road'); M.rect(29, 23, 1, 21, 'road_cv'); M.rect(30, 23, 1, 21, 'road');
       M.rect(27, 24, 1, 20, 'walk'); M.rect(31, 24, 1, 20, 'walk');
+      // 南の とうげへ つづく道（クリア前は こうじで ふさがれている。southroad.js）
+      M.rect(28, 44, 1, 2, 'road'); M.rect(29, 44, 1, 2, 'road_cv'); M.rect(30, 44, 1, 2, 'road');
       // 交差点
       M.rect(28, 20, 3, 3, 'road');
       M.rect(32, 20, 1, 3, 'cross_h'); M.rect(26, 20, 1, 3, 'cross_h');
@@ -131,6 +133,7 @@
       M.spot('dealer', 54, 31, 'down');
       M.spot('north', 29, 2, 'down');
       M.spot('oldroad', 12, 1, 'down');
+      M.spot('south', 29, 43, 'up');
     }
   });
 })();

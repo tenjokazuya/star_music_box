@@ -124,7 +124,7 @@
           row('トロフィー', tro + ' こ');
         } else {
           Object.keys(D.courses).forEach(function (id) {
-            if (id === 'kyudo' && !S.cleared) return;
+            if ((id === 'kyudo' || id === 'kazakiri') && !S.cleared) return;
             row(D.courses[id].name, U.time(S.best[id]));
           });
         }

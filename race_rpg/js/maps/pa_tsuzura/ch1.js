@@ -15,10 +15,10 @@
       again: ['まだ {who}に かってないでしょ。|じゅんばんは まもりな。'],
       one: ['あとは {who}だけ だね。|かったら あいて してあげる。']
     })) return;
-    await E.say('サキ', 'ツヅラの くだりで しょうぶ しよう。|かけきんは 5000。');
+    await E.say('サキ', 'ツヅラの くだりで しょうぶ しよう。|かけきんは ¥' + E.U.money(RR.Data.races.saki1.stake) + '。');
     var c = await E.ask('サキ', 'どうする?', ['しょうぶ!', 'まだ やめておく']);
     if (c !== 0) { await E.say('サキ', 'じゅんびが できたら おいで。'); return; }
-    if (E.money < 5000) { await E.say('サキ', 'かけきんが たりない みたいね。|バイトでも して きたら?'); return; }
+    if (E.money < RR.Data.races.saki1.stake) { await E.say('サキ', 'かけきんが たりない みたいね。|バイトでも して きたら?'); return; }
     var r = await E.race('saki1');
     if (r.win) {
       await E.say('サキ', '...やるじゃない。|ヘアピンの ぬけかたが ゲンゾウさんに にてた。');

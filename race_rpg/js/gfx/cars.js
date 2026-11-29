@@ -21,6 +21,20 @@
       side: { hood: 10, roof: 19, ws: 0.24, rs: 0.36, re: 0.84, tr: 0.9, tail: 13, nose: 9, boxy: true, short: true } },
     raiden:  { L: 17, W: 7, h1: 0.34, h2: 0.45, h3: 0.68, h4: 0.78, spoiler: 'wing', scoop: true,
       side: { hood: 10, roof: 17, ws: 0.33, rs: 0.45, re: 0.68, tr: 0.78, tail: 11, nose: 9, boxy: true } },
+    // ---- しゅみの くるま ----
+    // vents: エンジンフードの スリット（ミッドシップ）/ quad: まるい テールランプ 4つ / side.intake: ドアの うしろの くうきとりいれぐち
+    hachirou: { L: 15, W: 7, h1: 0.36, h2: 0.46, h3: 0.68, h4: 0.78, spoiler: 'lip',
+      side: { hood: 9, roof: 16, ws: 0.36, rs: 0.46, re: 0.68, tr: 0.78, tail: 11, nose: 8, boxy: true } },
+    midtwo:  { L: 15, W: 7, h1: 0.3, h2: 0.42, h3: 0.58, h4: 0.66, popup: true, vents: true, spoiler: 'lip',
+      side: { hood: 7, roof: 14, ws: 0.3, rs: 0.42, re: 0.58, tr: 0.7, tail: 10, nose: 6, intake: true } },
+    s2001:   { L: 16, W: 7, h1: 0.5, h2: 0.56, h3: 0.7, h4: 0.74, open: true,
+      side: { hood: 9, roof: 13, ws: 0.5, rs: 0.55, re: 0.7, tr: 0.74, tail: 10, nose: 7, open: true } },
+    rotario: { L: 15, W: 8, h1: 0.42, h2: 0.54, h3: 0.7, h4: 0.84, popup: true, spoiler: 'wing',
+      side: { hood: 7, roof: 14, ws: 0.42, rs: 0.54, re: 0.68, tr: 0.88, tail: 9, nose: 5 } },
+    skyhigh: { L: 17, W: 8, h1: 0.36, h2: 0.47, h3: 0.7, h4: 0.8, spoiler: 'wing', quad: true,
+      side: { hood: 10, roof: 17, ws: 0.36, rs: 0.47, re: 0.7, tr: 0.8, tail: 11, nose: 9, boxy: true } },
+    nsy:     { L: 17, W: 8, h1: 0.3, h2: 0.42, h3: 0.56, h4: 0.68, popup: true, vents: true, spoiler: 'lip',
+      side: { hood: 6, roof: 13, ws: 0.3, rs: 0.42, re: 0.56, tr: 0.72, tail: 10, nose: 5, intake: true } },
     truck:   { L: 18, W: 7, h1: 0.2, h2: 0.3, h3: 0.42, h4: 0.44, bed: true,
       side: { hood: 11, roof: 19, ws: 0.2, rs: 0.28, re: 0.42, tr: 0.44, tail: 12, nose: 10, boxy: true } }
   };
@@ -85,6 +99,7 @@
           col = (v <= 0) ? r.lt : r.base; // ボンネットの稜線
         }
         if (sh.scoop && u > 0.15 && u < 0.26 && av < 0.3) col = '#202028';
+        if (sh.vents && u > sh.h4 + 0.04 && u < sh.h4 + 0.17 && av < 0.5 && (y % 2 === 0)) col = '#202028';
         p.px(pad + x, pad + y, col);
       }
     }
@@ -97,8 +112,12 @@
       p.rect(pad + 1, pad + (scale > 1 ? 1 : 0), lw + (scale > 1 ? 1 : 0), lw, hl);
       p.rect(pad + W - 1 - lw - (scale > 1 ? 1 : 0), pad + (scale > 1 ? 1 : 0), lw + (scale > 1 ? 1 : 0), lw, hl);
     }
-    p.rect(pad + 0, pad + L - lw, lw + 1, lw, '#d82020');
-    p.rect(pad + W - lw - 1, pad + L - lw, lw + 1, lw, '#d82020');
+    if (sh.quad) {
+      [0, 2 * lw, W - 3 * lw, W - lw].forEach(function (tx) { p.rect(pad + tx, pad + L - lw, lw, lw, '#d82020'); });
+    } else {
+      p.rect(pad + 0, pad + L - lw, lw + 1, lw, '#d82020');
+      p.rect(pad + W - lw - 1, pad + L - lw, lw + 1, lw, '#d82020');
+    }
     // ミラー
     var my = Math.round(sh.h1 * (L - 1));
     p.rect(pad - 1, pad + my, 1, scale, r.base); p.rect(pad + W, pad + my, 1, scale, r.sh);
@@ -172,6 +191,7 @@
           if (Math.abs(q - (s.rs + s.re) / 2) < 0.012) col = '#181820';
         }
         if (panda && !inWin && hy < s.hood - 1) col = hy <= 2 ? '#202028' : '#303040';
+        if (s.intake && !inWin && q > s.re + 0.03 && q < s.re + 0.11 && hy >= 4 && hy <= 6) col = '#202028';
         p.px(x + 1, y, col);
       }
     }

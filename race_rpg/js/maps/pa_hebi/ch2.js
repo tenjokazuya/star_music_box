@@ -19,15 +19,16 @@
       again: ['{who}は どうした!|おれと やりたきゃ さきに かってこい!'],
       one: ['{who}が まだ のこってるぞ!|さっさと かって もどってこい!']
     })) return;
-    var c = await E.ask('ゴウ', 'かけきんは 10000...|いや、もっと おおきく いくか? 30000 だ!', ['10000で', '30000で', 'やめておく']);
+    var lo = RR.Data.races.gou1.stake, hi = RR.Data.races.gou_big.stake;
+    var c = await E.ask('ゴウ', 'かけきんは ¥' + E.U.money(lo) + '...|いや、もっと おおきく いくか? ¥' + E.U.money(hi) + ' だ!', ['¥' + E.U.money(lo) + 'で', '¥' + E.U.money(hi) + 'で', 'やめておく']);
     if (c === 2) { await E.say('ゴウ', 'にげるなよ!'); return; }
     var id = c === 1 ? 'gou_big' : 'gou1';
-    var stake = c === 1 ? 30000 : 10000;
+    var stake = c === 1 ? hi : lo;
     if (E.money < stake) { await E.say('ゴウ', 'かけきんが たりねえぞ!'); return; }
     if (c === 1) { E.setFlag('gou_big_bet'); await E.say('ゴウ', 'いいね! そうこなくっちゃ!'); }
     var r = await E.race(id);
     if (r.win) {
-      await E.say('ゴウ', c === 1 ? 'ぐおお... 30000 もってけ!|おとこに にごんは ねえ!' : 'まいった!|おまえの はしり、ほんもの だ。');
+      await E.say('ゴウ', c === 1 ? 'ぐおお... ¥' + E.U.money(hi) + ' もってけ!|おとこに にごんは ねえ!' : 'まいった!|おまえの はしり、ほんもの だ。');
       await E.giveFurniture('trophy_gou');
       await E.say('ゴウ', 'つぎは キリガタニの シノブか。|あいつは まちの きっさてんに よく いるらしいぜ。');
       await E.chapter(3, 'きりの なかで');

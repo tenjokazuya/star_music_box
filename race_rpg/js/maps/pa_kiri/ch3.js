@@ -15,9 +15,9 @@
       one: ['...{who}が まってる。']
     })) return;
     await E.say('シノブ', '...きりの キリガタニへ ようこそ。');
-    var c = await E.ask('シノブ', 'かけきんは 15000。...はしる?', ['はしる', 'まだ']);
+    var c = await E.ask('シノブ', 'かけきんは ¥' + E.U.money(RR.Data.races.shinobu1.stake) + '。...はしる?', ['はしる', 'まだ']);
     if (c !== 0) { await E.say('シノブ', '...まってる。'); return; }
-    if (E.money < 15000) { await E.say('シノブ', '...かけきんが たりない みたい。'); return; }
+    if (E.money < RR.Data.races.shinobu1.stake) { await E.say('シノブ', '...かけきんが たりない みたい。'); return; }
     var r = await E.race('shinobu1');
     if (r.win) {
       await E.say('シノブ', '...みごと。|きりの なかでも まよいが なかった。');

@@ -61,7 +61,7 @@
       await E.say(name, 'この とうげを {y}' + E.U.time(race.target) + '{w} いないで はしれたら|しょうきんを だすよ。' + (E.flag(key) ? '|2かいめ からは すこし だけど。' : ''));
       var c = await E.ask(name, 'やってみる?', ['やる', 'やめる']);
       if (c !== 0) return;
-      var cfg = { prize: E.flag(key) ? 500 : race.prize };
+      var cfg = { prize: E.flag(key) ? 1500 : race.prize };
       var r = await E.race(raceId, cfg);
       if (r.win) { E.setFlag(key); await E.say(name, 'おみごと! やくそくの しょうきんだ。'); }
       else if (!r.retire) await E.say(name, 'おしい! タイヤの ねつと ブレーキの ポイントを みなおして みな。');

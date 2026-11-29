@@ -237,6 +237,7 @@
   };
   Menu.prototype.update = function () {
     var n = this.items.length, moved = false;
+    if (RR.DEBUG && RR.Debug && RR.Debug.auto && n) { var pick = Math.min(n - 1, RR.Debug.nextChoice()); RR.Debug.log.push('  [メニュー] ' + this.items[pick].label); close(this, pick); return; }
     if (n && In.repeat('up')) { this.sel = (this.sel + n - 1) % n; moved = true; }
     if (n && In.repeat('down')) { this.sel = (this.sel + 1) % n; moved = true; }
     if (n && this.opt.lr) {
@@ -298,7 +299,7 @@
     if (!S) return;
     var txt = '¥' + U.money(S.money);
     var w = Math.max(64, F.measure(txt) + 16);
-    x = x == null ? 238 - w : x;
+    x = x == null ? 238 - w : Math.min(x, 238 - w);
     y = y == null ? 2 : y;
     UI.win(g, x, y, w, 17);
     F.draw(g, txt, x + w - 8, y + 4, '#f8e060', { align: 'right' });

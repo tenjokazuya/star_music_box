@@ -13,9 +13,9 @@
       id: 'gou', x: 17, y: 6, dir: 'down', look: 'gou',
       talk: async function (E) {
         await E.say('ゴウ', TALK[Math.min(5, E.stage)]);
-        var c = await E.ask('ゴウ', 'リベンジ させろ! かけきんは 10000!', ['うける', 'やめておく']);
+        var c = await E.ask('ゴウ', 'リベンジ させろ! かけきんは ¥' + E.U.money(RR.Data.races.gou_re.stake) + '!', ['うける', 'やめておく']);
         if (c !== 0) return;
-        if (E.money < 10000) { await E.say('ゴウ', 'かけきんが たりねえな。'); return; }
+        if (E.money < RR.Data.races.gou_re.stake) { await E.say('ゴウ', 'かけきんが たりねえな。'); return; }
         var r = await E.race('gou_re');
         await E.say('ゴウ', r.win ? 'くそー! つぎこそ!' : 'どうだ! ターボは さいこうだろ!');
       }

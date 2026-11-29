@@ -78,7 +78,7 @@
   };
   D.repairCost = function (inst) {
     var def = D.parts[inst.id];
-    return Math.ceil(def.price * 0.3 * (100 - inst.dur) / 100 / 10) * 10 + (inst.dur < 100 ? 100 : 0);
+    return Math.ceil(def.price * 0.3 * (100 - inst.dur) / 100 / 10) * 10 + (inst.dur < 100 ? 300 : 0);
   };
   D.sellPrice = function (inst) {
     var def = D.parts[inst.id];

@@ -5,9 +5,9 @@
   async function hayami(E) {
     if (E.flag('hayami_beaten')) {
       await E.say('ハヤミ', '...また きたか。');
-      var c2 = await E.ask('ハヤミ', 'もう いっぽん いくか? かけきんは 30000。', ['いく', 'やめておく']);
+      var c2 = await E.ask('ハヤミ', 'もう いっぽん いくか? かけきんは ¥' + E.U.money(RR.Data.races.hayami_re.stake) + '。', ['いく', 'やめておく']);
       if (c2 !== 0) return;
-      if (E.money < 30000) { await E.say('ハヤミ', 'かけきんが たりないのう。'); return; }
+      if (E.money < RR.Data.races.hayami_re.stake) { await E.say('ハヤミ', 'かけきんが たりないのう。'); return; }
       var r2 = await E.race('hayami_re');
       await E.say('ハヤミ', r2.win ? '...みごと じゃ。' : 'まだまだ わしも すてた ものでは ないのう。');
       return;

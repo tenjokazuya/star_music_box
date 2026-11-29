@@ -15,9 +15,9 @@
       id: 'saki', x: 12, y: 6, dir: 'down', look: 'saki',
       talk: async function (E) {
         await E.say('サキ', TALK[Math.min(5, E.stage)]);
-        var c = await E.ask('サキ', 'もういっかい はしる? かけきんは 5000。', ['はしる', 'やめておく']);
+        var c = await E.ask('サキ', 'もういっかい はしる? かけきんは ¥' + E.U.money(RR.Data.races.saki_re.stake) + '。', ['はしる', 'やめておく']);
         if (c !== 0) return;
-        if (E.money < 5000) { await E.say('サキ', 'かけきんが たりないよ。'); return; }
+        if (E.money < RR.Data.races.saki_re.stake) { await E.say('サキ', 'かけきんが たりないよ。'); return; }
         var r = await E.race('saki_re');
         await E.say('サキ', r.win ? '...また まけた。あんた ほんとに はやく なった。' : 'ふふ、ツヅラは まだ あたしの ほうが くわしいね。');
       }

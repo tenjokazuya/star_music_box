@@ -3,7 +3,7 @@
   'use strict';
   var RR = window.RR, U = RR.U, F = RR.Font, UI = RR.UI, D = RR.Data;
   var G = RR.Garage = {};
-  var WASH = 500;
+  var WASH = 1000;
 
   function carPanel(g, car) {
     UI.win(g, 2, 2, 150, 62);
@@ -23,7 +23,7 @@
     var items = [
       { label: 'パーツを つける', desc: 'よびの パーツと つけかえる。LVの かわりかたも みられる' },
       { label: 'しゅうり', desc: 'いたんだ パーツを なおす。いたみが おおきいほど たかい' },
-      { label: 'せんしゃ', desc: '¥' + WASH + '。くるまが ピカピカに なる (せいのうは かわらない)' },
+      { label: 'せんしゃ', desc: '¥' + U.money(WASH) + '。くるまが ピカピカに なる (せいのうは かわらない)' },
       { label: 'ぬりかえ', desc: '¥' + U.money(D.PAINT_PRICE) + '。ボディの いろを かえる' },
       { label: 'くるまを えらぶ', desc: 'もっている くるまから のる くるまを えらぶ' },
       { label: 'やめる', desc: '' }

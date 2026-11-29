@@ -162,39 +162,67 @@
   };
 
   // ---------- 中古車 ----------
-  Shop.dealer = function () {
+  // ふつうの くるま（値段は ほぼ おなじ）と、物語の後半から並ぶ しゅみの くるま（ロマン車）
+  function hobbyList() {
+    return D.carOrder.filter(function (m) { var c = D.cars[m]; return c.hobby && (!c.unlock || c.unlock(S())); });
+  }
+  Shop.hobbyList = hobbyList;
+  function carList(models, title) {
     var owned = {};
     S().cars.forEach(function (c) { owned[c.model] = true; });
-    var list = D.carOrder.filter(function (m) { return m !== 'comet'; });
-    var items = list.map(function (m) { return { label: D.cars[m].name, right: owned[m] ? 'もっている' : '¥' + U.money(D.cars[m].price), m: m, disabled: !!owned[m] }; });
+    var items = models.map(function (m) { return { label: D.cars[m].name, right: owned[m] ? 'もっている' : '¥' + U.money(D.cars[m].price), m: m, disabled: !!owned[m] }; });
     var loop = function (sel) {
       return UI.menu({
-        title: 'ちゅうこしゃ', items: items, x: 8, y: 4, w: 150, rows: 6, sel: sel,
+        title: title, items: items, x: 8, y: 4, w: 150, rows: 6, sel: sel,
         drawExtra: function (g, m) {
-          var md = items[m.sel].m;
+          var md = items[m.sel].m, cd = D.cars[md];
           UI.win(g, 2, 98, 236, 60);
-          g.drawImage(RR.Sprites.carSide(md, 'white', 0), 10, 108);
-          var lines = F.wrap(D.cars[md].desc, 150);
+          g.drawImage(RR.Sprites.carSide(md, cd.color || 'white', 0), 10, 108);
+          var lines = F.wrap(cd.desc, 150);
           lines.forEach(function (l, i) { F.draw(g, l, 82, 106 + i * 12, '#f8f8f8'); });
           F.draw(g, 'せいのうは パーツしだい', 82, 140, '#a8b0d0');
           UI.moneyBox(g, 160, 4);
         }
       }).then(function (i) {
-        if (i < 0) return UI.say('てんちょう', 'いつでも みに きてね。');
-        var md = items[i].m;
-        return UI.ask('てんちょう', '{y}' + D.cars[md].name + '{w} は ¥' + U.money(D.cars[md].price) + '。|パーツは ぜんぶ ノーマルに なるよ。', ['かう', 'やめる']).then(function (a) {
+        if (i < 0) return;
+        var md = items[i].m, cd = D.cars[md];
+        var text = cd.hobby
+          ? '{y}' + cd.name + '{w} は ¥' + U.money(cd.price) + '。|はしりは ほかの くるまと おなじ だよ。|それでも いいなら... ロマンを ゆずるよ。'
+          : '{y}' + cd.name + '{w} は ¥' + U.money(cd.price) + '。|パーツは ぜんぶ ノーマルに なるよ。';
+        return UI.ask('てんちょう', text, ['かう', 'やめる']).then(function (a) {
           if (a !== 0) return loop(i);
-          if (S().money < D.cars[md].price) { RR.Audio.sfx('error'); return UI.say('てんちょう', 'うーん、おかねが たりないね。').then(function () { return loop(i); }); }
-          RR.State.addMoney(-D.cars[md].price);
+          if (S().money < cd.price) { RR.Audio.sfx('error'); return UI.say('てんちょう', 'うーん、おかねが たりないね。').then(function () { return loop(i); }); }
+          RR.State.addMoney(-cd.price);
           RR.Audio.sfx('buy');
-          var car = D.newCar(md, 'white');
+          var car = D.newCar(md, cd.color || 'white');
           owned[md] = true; items[i].disabled = true; items[i].right = 'もっている';
-          return UI.ask('てんちょう', 'まいど! ガレージに とどけて おくよ。|いまから のりかえる?', ['のりかえる', 'あとで']).then(function (b) {
-            if (b === 0) { S().carUid = car.uid; RR.Audio.sfx('starter'); return UI.msg('{y}' + D.cars[md].name + '{w} に のりかえた!|パーツは ガレージで つけかえよう。'); }
+          return UI.ask('てんちょう', 'まいど! ガレージに とどけて おくよ。|パーツは ぜんぶ ノーマル だからね。|いまから のりかえる?', ['のりかえる', 'あとで']).then(function (b) {
+            if (b === 0) { S().carUid = car.uid; RR.Audio.sfx('starter'); return UI.msg('{y}' + cd.name + '{w} に のりかえた!|パーツは ガレージで つけかえよう。'); }
           }).then(function () { return loop(i); });
         });
       });
     };
-    return UI.say('てんちょう', 'いらっしゃい。どれも はしりは いいよ。|みためが ちがう だけ だけどね!').then(function () { return loop(0); });
+    return loop(0);
+  }
+  Shop.dealer = function () {
+    var normal = D.carOrder.filter(function (m) { return m !== 'comet' && !D.cars[m].hobby; });
+    var hobby = hobbyList();
+    var seen = S().flags.dealer_hobby || 0;
+    var pre = UI.say('てんちょう', 'いらっしゃい。どれも はしりは いいよ。|みためが ちがう だけ だけどね!');
+    if (hobby.length > seen) {
+      S().flags.dealer_hobby = hobby.length;
+      pre = pre.then(function () {
+        if (!seen) return UI.say('てんちょう', 'それと... めずらしい くるまが はいったんだ。|むかしの スポーツカーで しゅみの ひとが さがしてる ものばかり。|はしりは ほかと かわらない けど、ねだんは ロマンの ぶん だね!');
+        return UI.say('てんちょう', 'また めずらしい くるまが はいったよ!|しゅみの くるまを みていってね。');
+      });
+    }
+    var top = function (sel) {
+      if (!hobby.length) return carList(normal, 'ちゅうこしゃ');
+      return UI.menu({ items: [{ label: 'ふつうの くるま' }, { label: 'しゅみの くるま' }, { label: 'やめる' }], x: 8, y: 4, w: 120, sel: sel, drawExtra: function (g) { UI.moneyBox(g, 160, 4); } }).then(function (i) {
+        if (i < 0 || i === 2) return;
+        return carList(i === 0 ? normal : hobby, i === 0 ? 'ふつうの くるま' : 'しゅみの くるま').then(function () { return top(i); });
+      });
+    };
+    return pre.then(function () { return top(0); }).then(function () { return UI.say('てんちょう', 'いつでも みに きてね。'); });
   };
 })();

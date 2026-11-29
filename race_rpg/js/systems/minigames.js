@@ -6,6 +6,11 @@
   var RR = window.RR, U = RR.U, F = RR.Font, In = RR.Input, UI = RR.UI, P = RR.Pal;
   var MG = RR.Minigames = {};
 
+  // バイト代 = きほん（各ゲーム）+ ランク ボーナス。S ランクは かならず ¥10,000 いじょう
+  var RANK_BONUS = { S: 2000, A: 1000, B: 300, C: 0 };
+  var S_MIN = 10000;
+  MG.RANK_BONUS = RANK_BONUS; MG.S_MIN = S_MIN;
+
   var INFO = {
     wash: { title: 'せんしゃ', rule: 'じゅうじキーで スポンジを うごかし|Aを おしている あいだ よごれが おちる。|じかん いっぱい ピカピカに しよう!' },
     nut: { title: 'ナットしめ', rule: 'ひょうじ された ボタンを すばやく おせ!|まちがえると やりなおし。|4ほんの タイヤを はやく こうかん しよう。' },
@@ -62,7 +67,11 @@
     finish: function () {
       this.state = 'result'; this.t = 0;
       var r = this.game.result(this);
-      this.pay = r.pay; this.rank = r.rank;
+      this.rank = r.rank;
+      this.base = Math.max(500, Math.round(r.pay / 10) * 10);
+      this.bonus = RANK_BONUS[r.rank] || 0;
+      if (r.rank === 'S') this.bonus = Math.max(this.bonus, S_MIN - this.base);
+      this.pay = this.base + this.bonus;
       RR.State.addMoney(this.pay);
       var S = RR.State.S;
       if (S) { S.stats.jobs[this.kind] = (S.stats.jobs[this.kind] || 0) + 1; var bk = 'job_best_' + this.kind; if (!S.flags[bk] || this.score > S.flags[bk]) S.flags[bk] = this.score; }
@@ -86,11 +95,14 @@
       } else if (this.state === 'count') {
         RR.Race.bigText(g, String(3 - Math.floor(this.t / 40)), 120, 70, '#f8f8f8', 3, this.t % 40);
       } else if (this.state === 'result' || this.state === 'done') {
-        UI.win(g, 40, 40, 160, 80);
-        F.draw(g, 'おつかれさま!', 120, 48, '#f8e060', { align: 'center' });
-        F.draw(g, this.game.scoreText(this), 120, 66, '#f8f8f8', { align: 'center' });
-        F.draw(g, 'ランク ' + this.rank, 120, 80, this.rank === 'S' ? '#f8e060' : '#c8d0f0', { align: 'center' });
-        F.draw(g, 'バイトだい +¥' + U.money(this.pay), 120, 96, '#f8e060', { align: 'center' });
+        UI.win(g, 36, 30, 168, 100);
+        F.draw(g, 'おつかれさま!', 120, 37, '#f8e060', { align: 'center' });
+        F.draw(g, this.game.scoreText(this), 120, 53, '#f8f8f8', { align: 'center' });
+        F.draw(g, 'ランク ' + this.rank, 120, 66, this.rank === 'S' ? '#f8e060' : '#c8d0f0', { align: 'center' });
+        F.draw(g, 'きほん', 48, 82, '#a8b0d0'); F.draw(g, '¥' + U.money(this.base), 192, 82, '#f8f8f8', { align: 'right' });
+        F.draw(g, 'ランク ボーナス', 48, 94, '#a8b0d0'); F.draw(g, '+¥' + U.money(this.bonus), 192, 94, this.bonus ? '#a0f8c0' : '#a0a8c0', { align: 'right' });
+        g.fillStyle = '#5868a0'; g.fillRect(48, 105, 144, 1);
+        F.draw(g, 'バイトだい', 48, 110, '#f8e060'); F.draw(g, '+¥' + U.money(this.pay), 192, 110, '#f8e060', { align: 'right' });
       }
     }
   };
@@ -183,8 +195,8 @@
       F.draw(g, s.cars + ' だい', 4, 16, '#f8e060');
     },
     result: function (s) {
-      var pay = s.cars * 450 + Math.round(U.clamp(this.clean(s), 0, 1) * 200);
-      var rank = s.cars >= 5 ? 'S' : s.cars >= 4 ? 'A' : s.cars >= 2 ? 'B' : 'C';
+      var pay = s.cars * 700 + Math.round(U.clamp(this.clean(s), 0, 1) * 300);
+      var rank = s.cars >= 12 ? 'S' : s.cars >= 9 ? 'A' : s.cars >= 5 ? 'B' : 'C';
       return { pay: pay, rank: rank };
     },
     scoreText: function (s) { return 'あらった くるま ' + s.cars + ' だい'; }
@@ -260,9 +272,8 @@
       F.draw(g, 'れんぞく ' + s.combo, 4, 28, '#f8e060');
     },
     result: function (s) {
-      var bonus = s.cleared ? Math.max(0, Math.round((this.limit - s.clearTime) * 40)) : 0;
-      var pay = s.done * 50 + bonus - s.miss * 20;
-      pay = Math.max(200, pay);
+      var bonus = s.cleared ? Math.max(0, Math.round((this.limit - s.clearTime) * 200)) : 0;
+      var pay = s.done * 200 + bonus - s.miss * 100;
       var rank = s.cleared && s.miss <= 1 && s.clearTime < 25 ? 'S' : s.cleared && s.miss <= 3 ? 'A' : s.cleared ? 'B' : 'C';
       return { pay: pay, rank: rank };
     },
@@ -350,9 +361,8 @@
       F.draw(g, s.served + ' はい', 4, 4, '#f8e060');
     },
     result: function (s) {
-      var pay = s.served * 400 - s.miss * 50; // 1はい 400（洗車 1だい 450 と同じくらい）
-      pay = Math.max(200, pay);
-      var rank = s.served >= 10 ? 'S' : s.served >= 7 ? 'A' : s.served >= 4 ? 'B' : 'C';
+      var pay = s.served * 1000 - s.miss * 100;
+      var rank = s.served >= 8 ? 'S' : s.served >= 6 ? 'A' : s.served >= 3 ? 'B' : 'C';
       return { pay: pay, rank: rank };
     },
     scoreText: function (s) { return 'だした ラーメン ' + s.served + ' はい'; }
@@ -449,8 +459,8 @@
       F.draw(g, 'れんぞく ' + s.combo, 4, 58, '#3858a0', { shadow: null });
     },
     result: function (s) {
-      var pay = Math.max(200, s.placed * 55 + 200 - s.miss * 30);
-      var rank = s.placed >= 34 ? 'S' : s.placed >= 26 ? 'A' : s.placed >= 16 ? 'B' : 'C';
+      var pay = s.placed * 200 - s.miss * 100;
+      var rank = s.placed >= 40 ? 'S' : s.placed >= 32 ? 'A' : s.placed >= 20 ? 'B' : 'C';
       return { pay: pay, rank: rank };
     },
     scoreText: function (s) { return 'ならべた しょうひん ' + s.placed + ' こ'; }
@@ -507,8 +517,8 @@
       F.draw(g, s.cups + ' はい', 4, 4, '#f8e060');
     },
     result: function (s) {
-      var pay = Math.max(200, s.cups * 200 + s.perfect * 10 + 100 - s.miss * 20);
-      var rank = s.cups >= 11 ? 'S' : s.cups >= 8 ? 'A' : s.cups >= 4 ? 'B' : 'C';
+      var pay = s.cups * 600 + s.perfect * 20 - s.miss * 50;
+      var rank = s.cups >= 13 ? 'S' : s.cups >= 10 ? 'A' : s.cups >= 6 ? 'B' : 'C';
       return { pay: pay, rank: rank };
     },
     scoreText: function (s) { return 'いれた コーヒー ' + s.cups + ' はい'; }

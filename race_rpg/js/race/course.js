@@ -37,6 +37,8 @@
   PALS.fog = PALS.forest;
   PALS.yasha = Object.assign({}, PALS.forest, { F1: '#1c2c24', F2: '#2c4030', F3: '#3c5440', RK1: '#6c6050', RK2: '#847868' });
   PALS.kyudo = Object.assign({}, PALS.forest, { A0: '#3c3a38', A1: '#46423e', A2: '#524c46', G0: '#38502c', G1: '#486038' });
+  // カザキリ: もみじの やま
+  PALS.kaza = Object.assign({}, PALS.forest, { F1: '#2c1c14', F2: '#44281c', F3: '#5c3424', G0: '#4c4424', G1: '#5c5030', TR0: '#4c1c14', TR1: '#7c3020', TR2: '#b85c2c' });
   Course.PALS = PALS;
 
   // ---------- 中心線 ----------

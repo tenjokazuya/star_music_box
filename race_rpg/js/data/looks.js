@@ -34,6 +34,7 @@
     racer4: { skin: 'light', hair: 'cap', hairC: 'brown', top: '#e87028', bottom: '#303038', accent: '#202028' },
     racer5: { skin: 'dark', hair: 'spiky', hairC: 'black', top: '#5038a0', bottom: '#202028', style: 'jacket', accent: '#e8e8f0' },
     racer6: { skin: 'pale', hair: 'bob', hairC: 'pink', top: '#f0f0f0', bottom: '#5060a0' },
+    starter: { skin: 'tan', hair: 'cap', hairC: 'gray', top: '#c86830', bottom: '#383840', style: 'jacket', accent: '#f0d048' },
     monk: { skin: 'tan', hair: 'bald', top: '#584838', bottom: '#584838', style: 'coat', accent: '#f0f0f0' }
   };
 })();
